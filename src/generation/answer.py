@@ -9,10 +9,20 @@ from domain.protocols import ChatModel, Embedder, VectorStore
 from generation.llm import complete_json
 from generation.prompts import build_user_prompt
 from retrieval.search import search
+from retrieval.words import content_words
 
 logger = logging.getLogger(__name__)
 
 NO_BASIS = "W dokumentacji nie znaleziono podstawy do odpowiedzi."
+
+# Trzy czwarte słów treści musi stać w cytacie. Jedno dodatkowe słowo w zdaniu
+# przepisanym ze źródła nie kasuje odpowiedzi. Krótka odpowiedź oparta na słowie
+# spoza dokumentacji, na przykład „obiadek”, nadal odpada.
+_GROUNDED_SHARE = 0.75
+
+# Jedna zmiana tej stałej na False wyłącza sprawdzanie słów.
+# Model może wtedy oddać zdanie ze swojej wiedzy, a kod go nie podmienia.
+REQUIRE_DOCUMENTED_ANSWER = True
 
 
 async def answer_question(
@@ -44,7 +54,7 @@ async def answer_question(
             doc_type=doc_type,
         )
     )
-    top_score = found[0].score if found else None
+    top_score = max((hit.score for hit in found), default=None)
     if not found or (min_score is not None and top_score is not None and top_score < min_score):
         return _unknown(top_score)
     limited = limit_hits(found, max_context_chars)
@@ -94,6 +104,12 @@ def answer_from_payload(
             confidence="low",
             top_score=top_score,
         )
+    # Wynik wyszukiwania mówi, że temat jest podobny. Przy włączonej stałej
+    # większość słów odpowiedzi musi stać w cytacie.
+    if REQUIRE_DOCUMENTED_ANSWER and not _grounded_in_citations(
+        payload.answer, payload.used_source_numbers, hits
+    ):
+        return _unknown(top_score)
     citations = citations_for(payload.used_source_numbers, hits, excerpt_chars)
     confidence: Literal["low", "medium", "high"] = "medium"
     if citations and top_score is not None and top_score >= high_score:
@@ -129,6 +145,38 @@ def citations_for(
             )
         )
     return citations
+
+
+def _grounded_in_citations(
+    answer: str,
+    numbers: Sequence[int],
+    hits: Sequence[RetrievedChunk],
+) -> bool:
+    """Większość słów treści ma wystąpić w cytowanym fragmencie, w tej samej formie."""
+
+    words = list(dict.fromkeys(content_words(answer)))
+    if not words:
+        return False
+    source_words = set(content_words(_cited_text(numbers, hits)))
+    missing = [word for word in words if word not in source_words]
+    if len(words) - len(missing) >= _GROUNDED_SHARE * len(words):
+        return True
+    logger.info(
+        "Odrzucono odpowiedź. Tych słów nie ma w cytowanych fragmentach: %s",
+        ", ".join(missing),
+    )
+    return False
+
+
+def _cited_text(numbers: Sequence[int], hits: Sequence[RetrievedChunk]) -> str:
+    parts: list[str] = []
+    seen: set[int] = set()
+    for number in numbers:
+        if number in seen or number < 1 or number > len(hits):
+            continue
+        seen.add(number)
+        parts.append(hits[number - 1].text)
+    return "\n".join(parts)
 
 
 def _admits_gap(text: str) -> bool:

@@ -24,6 +24,7 @@ import ingestion.pipeline
 import logging_setup
 import retrieval
 import retrieval.search
+import retrieval.words
 
 
 def test_szkielet_ma_opis_roli() -> None:
@@ -52,5 +53,6 @@ def test_szkielet_ma_opis_roli() -> None:
         logging_setup,
         retrieval,
         retrieval.search,
+        retrieval.words,
     )
     assert all(module.__doc__ for module in modules)

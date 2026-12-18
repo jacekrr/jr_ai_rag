@@ -49,7 +49,10 @@ def test_query_cites_the_retrieved_chunk(tmp_path) -> None:
     store = MemoryStore()
     chunk = Chunk(chunk_id="abc", source_path="architektura.md", chunk_index=0, text="Postgres")
     store.points[chunk.chunk_id] = chunk
-    with _client(tmp_path, store=store) as client:
+    chat = FakeChat(
+        '{"answer": "Postgres", "used_source_numbers": [1], "insufficient_context": false}'
+    )
+    with _client(tmp_path, store=store, chat=chat) as client:
         response = client.post("/query", json={"question": "jaka baza"})
     body = response.json()
     assert response.status_code == 200

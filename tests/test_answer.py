@@ -3,7 +3,7 @@
 import pytest
 
 from domain.models import Chunk, LlmPayload, RetrievedChunk
-from generation.answer import answer_from_payload, answer_question, citations_for
+from generation.answer import NO_BASIS, answer_from_payload, answer_question, citations_for
 from tests.fakes import FakeChat, FakeEmbedder, MemoryStore
 
 
@@ -42,6 +42,75 @@ def test_refusal_in_the_text_clears_citations() -> None:
     )
     answer = answer_from_payload(
         payload, [_hit()], high_score=0.75, excerpt_chars=40, top_score=0.8
+    )
+    assert answer.insufficient_context is True
+    assert answer.citations == []
+
+
+def test_invented_word_is_rejected_even_when_the_topic_matches() -> None:
+    payload = LlmPayload(
+        answer="architektura to obiadek",
+        used_source_numbers=[1],
+        insufficient_context=False,
+    )
+    answer = answer_from_payload(
+        payload,
+        [_hit("Architektura Atlasa składa się z API i workera.")],
+        high_score=0.75,
+        excerpt_chars=40,
+        top_score=0.82,
+    )
+    assert answer.insufficient_context is True
+    assert answer.answer == NO_BASIS
+    assert answer.citations == []
+    assert answer.confidence == "low"
+    assert answer.top_score == 0.82
+
+
+def test_documented_answer_switch_keeps_text_outside_the_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("generation.answer.REQUIRE_DOCUMENTED_ANSWER", False)
+    payload = LlmPayload(
+        answer="architektura to obiadek",
+        used_source_numbers=[1],
+        insufficient_context=False,
+    )
+    answer = answer_from_payload(
+        payload,
+        [_hit("Architektura Atlasa składa się z API i workera.")],
+        high_score=0.75,
+        excerpt_chars=40,
+        top_score=0.82,
+    )
+    assert answer.insufficient_context is False
+    assert answer.answer == "architektura to obiadek"
+    assert answer.citations[0].chunk_id == "1"
+
+
+def test_one_extra_word_keeps_a_sentence_taken_from_the_source() -> None:
+    source = "Atlas składa się z API, workera i bazy Postgres."
+    payload = LlmPayload(
+        answer="System składa się z API, workera i bazy Postgres.",
+        used_source_numbers=[1],
+        insufficient_context=False,
+    )
+    answer = answer_from_payload(
+        payload, [_hit(source)], high_score=0.75, excerpt_chars=80, top_score=0.8
+    )
+    assert answer.insufficient_context is False
+    assert answer.answer.startswith("System składa się")
+    assert answer.citations[0].chunk_id == "1"
+
+
+def test_word_from_an_uncited_chunk_does_not_count() -> None:
+    payload = LlmPayload(answer="Postgres", used_source_numbers=[1], insufficient_context=False)
+    answer = answer_from_payload(
+        payload,
+        [_hit("API i worker."), _hit("Baza to Postgres", number="2")],
+        high_score=0.75,
+        excerpt_chars=40,
+        top_score=0.8,
     )
     assert answer.insufficient_context is True
     assert answer.citations == []

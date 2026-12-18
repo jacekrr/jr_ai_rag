@@ -33,7 +33,7 @@ flowchart LR
 
 Indeksowanie (`ingestion/pipeline.py`): ścieżka musi leżeć w `CORPUS_ROOT`. Plik staje się modelem `Document`, potem listą `Chunk`. Ollama liczy wektor każdego fragmentu. Qdrant najpierw usuwa stare punkty tego pliku, potem zapisuje nowe. Drugi przebieg tego samego pliku nie dokłada duplikatów. To jest upsert: „zapisz ten identyfikator, a jeśli już jest, podmień go”.
 
-Pytanie (`generation/answer.py`): retrieval bierze kilka najbliższych fragmentów. Pusta lista albo wynik poniżej `MIN_SCORE` kończy się komunikatem, że w dokumentacji nie ma podstawy. Model wtedy nie startuje. W przeciwnym razie dostaje ponumerowane wycinki i ma zwrócić JSON. Kod zamienia numery na `Citation`. Numer spoza listy jest ignorowany.
+Pytanie (`generation/answer.py`): retrieval bierze szerszą pulę sąsiadów, a potem zostawia `top_k`. Fragment ze wspólnym rdzeniem słowa z pytania, na przykład „baza” i „bazy”, wchodzi wyżej, gdy same wyniki wektora są bardzo blisko siebie. Pusta lista albo wynik poniżej `MIN_SCORE` kończy się komunikatem, że w dokumentacji nie ma podstawy. Model wtedy nie startuje. W przeciwnym razie dostaje ponumerowane wycinki i ma zwrócić JSON. Kod zamienia numery na `Citation`. Numer spoza listy jest ignorowany. Potem sprawdza słowa odpowiedzi w tekście cytowanych fragmentów. Słowa pospolite, takie jak „jest” i „oraz”, pomija. Co najmniej trzy czwarte pozostałych słów musi stać w cytacie w tej samej formie. Jedno dodatkowe słowo w zdaniu wziętym ze źródła odpowiedzi nie kasuje. Krótka odpowiedź oparta na słowie, którego w cytacie nie ma, wraca jako brak podstawy i nie jest pokazywana.
 
 ## Trzy pojęcia
 

@@ -95,6 +95,25 @@ Pierwsze pytanie po starcie Ollama bywa wolniejsze: model wchodzi do pamięci. K
 
 Bez `uv` te same polecenia idą przez `.venv\Scripts\jr-rag.exe`.
 
+## Inna dokumentacja
+
+Nowe pliki mogą leżeć w `data/sample_corpus` albo w innym katalogu wskazanym przez `CORPUS_ROOT`. Samo skopiowanie nic nie zmienia w odpowiedziach: Qdrant trzyma poprzedni indeks, dopóki nie uruchomisz indeksowania.
+
+Dopuszczalne rozszerzenia to `.md`, `.txt` i `.pdf`. Inne są pomijane, tak samo jak pliki, których nazwa zaczyna się od kropki.
+
+- **`.md`** — UTF-8. Nagłówki `#` dzielą tekst na sekcje. Opcjonalny blok między `---` na początku pliku może podać `system`, `doc_type` i `doc_date` (`RRRR-MM-DD`). Pozostałe pola z bloku są ignorowane.
+- **`.txt`** — UTF-8, bez bloku metadanych i bez podziału po nagłówkach.
+- **`.pdf`** — plik z warstwą tekstu. Program czyta go strona po stronie. Skan bez tekstu daje pusty dokument.
+
+Ścieżka musi leżeć wewnątrz `CORPUS_ROOT`. Przy domyślnym katalogu cały korpus to nadal `uv run jr-rag ingest .`
+
+1. Włóż pliki do katalogu korpusu albo zmień `CORPUS_ROOT` w `.env`.
+2. Ustaw nową `QDRANT_COLLECTION`, na przykład `moje_dokumenty`. Indeks kasuje stare punkty tylko dla pliku, który właśnie zapisuje. Plik usunięty albo o innej nazwie zostałby w poprzedniej kolekcji i mógłby wracać w odpowiedziach.
+3. Uruchom `uv run jr-rag ingest .`
+4. Gdy `jr-rag serve` już działał, zatrzymaj go i uruchom ponownie, żeby wczytał nowy `.env`.
+
+Potem pytanie idzie tak samo: `uv run jr-rag query` albo **POST /query** na stronie `/docs`. `jr-rag eval` zostaw przy korpusie Atlasa. Pytania w `evals/questions.yaml` sprawdzają tamte pliki, nie nową dokumentację.
+
 ## API
 
 Serwer wystawia trzy ścieżki.
@@ -153,3 +172,18 @@ ProxyTimeout 60
 ```
 
 IIS robi to samo przez URL Rewrite i Application Request Routing: reguła przekazuje ścieżkę na `http://127.0.0.1:8000`. Aplikacja Pythona tych nagłówków nie czyta. Wystarcza, że proxy dowiezie `GET` i `POST` do trzech ścieżek powyżej.
+
+## Uruchomienie w przeglądarce
+Najpierw w katalogu repozytorium uruchom serwer:
+
+uv run jr-rag serve
+
+Potem w przeglądarce:
+
+1. Otwórz http://127.0.0.1:8000/docs.
+2. Rozwiń POST /query i kliknij Try it out.
+3. W polu treści wklej:
+{
+  "question": "Z jakiej bazy korzysta Atlas?"
+}
+4. Kliknij Execute.
