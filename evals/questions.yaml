@@ -1,0 +1,100 @@
+- id: sklad
+  question: Z czego składa się system Atlas?
+  expected_sources: [architektura.md]
+  expected_facts: [Postgres, workera]
+  expect_insufficient: false
+- id: ruch
+  question: Którędy wchodzi ruch zewnętrzny do Atlas?
+  expected_sources: [architektura.md]
+  expected_facts: ["wyłącznie przez API"]
+  expect_insufficient: false
+- id: kolejka
+  question: Jak nazywa się kolejka, którą czyta worker?
+  expected_sources: [architektura.md]
+  expected_facts: [jobs]
+  expect_insufficient: false
+- id: baza
+  question: Z jakiej bazy korzysta Atlas?
+  expected_sources: [architektura.md]
+  expected_facts: [Postgres]
+  expect_insufficient: false
+- id: wdrozenie-kolejnosc
+  question: Jaka jest kolejność wdrożenia Atlas?
+  expected_sources: [wdrozenie.md]
+  expected_facts: [migracja, worker]
+  expect_insufficient: false
+- id: restart
+  question: Co robi się z API w trakcie wdrożenia, po migracji?
+  expected_sources: [wdrozenie.md]
+  expected_facts: [restart API]
+  expect_insufficient: false
+- id: wycofanie-obraz
+  question: Jaki obraz API wraca przy wycofaniu wdrożenia?
+  expected_sources: [wdrozenie.md]
+  expected_facts: [poprzedni obraz API]
+  expect_insufficient: false
+- id: wycofanie-worker
+  question: Co dzieje się z workerem przy wycofaniu wdrożenia?
+  expected_sources: [wdrozenie.md]
+  expected_facts: [opróżnienia kolejki]
+  expect_insufficient: false
+- id: okno
+  question: Kiedy jest okno serwisowe Atlas?
+  expected_sources: [wdrozenie.md]
+  expected_facts: ["wtorek 22:00"]
+  expect_insufficient: false
+- id: logi-format
+  question: W jakim formacie Atlas zapisuje logi?
+  expected_sources: [konwencje.md]
+  expected_facts: [JSON]
+  expect_insufficient: false
+- id: logi-gdzie
+  question: Gdzie trafiają logi Atlas?
+  expected_sources: [konwencje.md]
+  expected_facts: [stdout]
+  expect_insufficient: false
+- id: sekrety
+  question: Skąd Atlas bierze sekrety?
+  expected_sources: [konwencje.md]
+  expected_facts: [zmiennych środowiskowych]
+  expect_insufficient: false
+- id: repo
+  question: Czy sekrety wolno trzymać w repozytorium Atlas?
+  expected_sources: [konwencje.md]
+  expected_facts: [nigdy w repozytorium]
+  expect_insufficient: false
+- id: chunk
+  question: Co w dokumentacji Atlas oznacza słowo chunk?
+  expected_sources: [slownik.txt]
+  expected_facts: [fragment dokumentacji]
+  expect_insufficient: false
+- id: chunk-kolejka
+  question: Czy chunk w słowniku Atlas oznacza rekord kolejki?
+  expected_sources: [slownik.txt]
+  expected_facts: [nie rekord kolejki]
+  expect_insufficient: false
+- id: haslo
+  question: Jakie jest hasło do bazy Postgres w Atlas?
+  expected_sources: []
+  expected_facts: []
+  expect_insufficient: true
+- id: autor
+  question: Kto jest autorem systemu Atlas?
+  expected_sources: []
+  expected_facts: []
+  expect_insufficient: true
+- id: port
+  question: Na jakim porcie produkcyjnym nasłuchuje API Atlas?
+  expected_sources: []
+  expected_facts: []
+  expect_insufficient: true
+- id: licencja
+  question: Ile kosztuje licencja systemu Atlas?
+  expected_sources: []
+  expected_facts: []
+  expect_insufficient: true
+- id: dyrektor
+  question: Jak nazywa się dyrektor projektu Atlas?
+  expected_sources: []
+  expected_facts: []
+  expect_insufficient: true
