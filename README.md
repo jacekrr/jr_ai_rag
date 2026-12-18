@@ -1,2 +1,5 @@
 # jr_ai_rag
-Small Python technical documents AI RAG
+
+Lokalny asystent wiedzy technicznej z cytowaniem źródeł i prostym modułem ewaluacji.
+
+Plan implementacji: [docs/plan-implementacji.md](docs/plan-implementacji.md).

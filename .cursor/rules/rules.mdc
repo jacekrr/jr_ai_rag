@@ -1,0 +1,38 @@
+---
+description: Lokalny asystent AI/RAG w Pythonie — jakość kodu, bezpieczeństwo i nauka
+globs: ["**/*.py"]
+alwaysApply: true
+---
+
+# Kontekst projektu
+Buduję lokalnego asystenta RAG do dokumentacji technicznej. Priorytetem jest niezawodność, czysta architektura i moje zrozumienie kodu — nie „magiczne” jednorazowe skrypty.
+Opis projektu docs/projekt.txt
+Dokumentuj podjęte decyzje, architekturę i kod w sposób prosty, zrozumiały i edukacyjny. Styl kodowania powinien być przejrzysty, łatwy w rozbudowie i profesjonalny.
+
+# Priorytety 
+- Wysokiej jakości kod, dobrze ustrukturyzowany, ale bez nadmiarowości. Tylko to co naprawdę ważne.
+- Używaj branżowych standardów.
+- Stworzony asystent musi być rzetelny i nie zmyślać informacji których nie posiada.
+
+# Zasady nauki (Python i agenci)
+- Zawsze krótko wyjaśniaj *dlaczego* wybierasz dany wzorzec (np. protokoły, wstrzykiwanie zależności, chunking z zachowaniem nagłówków).
+- Przy większych zmianach najpierw podaj plan w 3–5 punktach, zanim napiszesz kod.
+- Nie ukrywaj złożoności w rozbudowanych abstrakcjach; preferuj czytelne, małe funkcje.
+- Gdy pojawia się nowy koncept (np. hybrydowe wyszukiwanie, reranking, narzędzia agenta), zostaw krótki komentarz lub pytanie kontrolne.
+
+# Jakość Pythona
+- Python 3.11+, pełne type hints (`typing`, `collections.abc`) i `pydantic` v2 dla kontraktów danych (dokumenty, chunki, cytowania, odpowiedzi).
+- Rozdzielaj warstwy: `ingestion` (parsowanie/chunking), `retrieval` (indeks/wyszukiwanie), `agent` (pętla/narzędzia), `api/cli`.
+- Używaj `async`/`await` przy I/O, jawnych timeoutów i kontekstów (`contextlib`).
+- Zero sekretów w kodzie; konfiguracja przez `pydantic-settings` / zmienne środowiskowe.
+- Logowanie przez `logging` (bez `print` w logice aplikacyjnej), własne wyjątki domenowe.
+
+# Zasady RAG i lokalnego AI
+- Każda odpowiedź asystenta musi wspierać cytowanie źródeł (plik, sekcja/strona, ID chunka) i jawny tryb „nie wiem / brak w dokumentacji”.
+- Oddzielaj parametry modelu (LLM, embeddingi, `temperature`, `top_k`) od logiki wywołań.
+- Zachowuj deterministyczne ID chunków (np. hash treści + metadanych), aby reindeksacja była idempotentna.
+- Uwzględniaj limity kontekstu i obsługę błędów lokalnego runtime'u (niedostępny serwer, przekroczony timeout).
+
+# Testy i weryfikacja
+- Do każdej nowej funkcji/narzędzia dopisuj test jednostkowy (`pytest`) lub krótki przypadek brzegowy (puste zapytanie, brak wyników, uszkodzony plik).
+- Nie zmyślaj nazw metod bibliotek ani flag CLI — jeśli czegoś nie jesteś pewien, zaznacz to wprost.

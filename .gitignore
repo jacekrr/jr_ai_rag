@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Lokalny wynik przebiegu ewaluacji
+evals/last_report.json

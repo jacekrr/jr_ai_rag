@@ -1,0 +1,39 @@
+*** Pitch ***
+
+Lokalny asystent wiedzy technicznej z cytowaniem źródeł i prostym modułem ewaluacji.
+
+*** Funkcjonalność ***
+
+* przygotowanie i dzielenie dokumentów (*chunking*) wraz z metadanymi (np. nazwa systemu, typ dokumentu, data),
+* generowanie *embeddingów* i wyszukiwanie wektorowe,
+* budowanie promptu z kontekstem oraz wymuszanie odpowiedzi opartej na źródłach (z jawym przyznaniem się do braku wiedzy, gdy kontekstu brak),
+* zwracanie ustrukturyzowanego wyniku (np. odpowiedź + lista cytowanych fragmentów/plików + ocena pewności),
+* prosty *evaluation harness* (zestaw pytań testowych do sprawdzania regresji jakości).
+* umożliwia uruchamianie lokalne, ale łatwo uzyć także z poziomu serwera www (IIS/.NET albo Linux/PHP)
+
+*** Tech stack ***
+
+* Język i środowisko: Python 3.11+, uv (lub venv) 
+* API i walidacja: FastAPI + Pydantic 
+* Baza wektorowa: Qdrant 
+* LLM i embeddingi: Ollama (lokalnie) 
+* Jakość kodu i testy: pytest, ruff
+
+*** Struktura projektu (modułowa)
+
+Zbuduj projekt tak, aby przypominał uporządkowany serwis backendowy, a nie jeden wielki skrypt czy notatnik:
+* src/ingestion — wczytuje pliki `.md` / `.txt` / `.pdf`, dzieli je na mniejsze fragmenty (*chunks*) z zachowaniem metadanych (źródło, nagłówek, numer fragmentu), liczy *embeddingi* i zapisuje je do bazy wektorowej.
+* src/retrieval/ — przyjmuje pytanie użytkownika, zamienia je na wektor i pobiera `top_k` najbardziej dopasowanych fragmentów (opcjonalnie z filtrem po metadanych).
+* src/generation/ — składa prompt z pobranego kontekstu i pytania, wywołuje LLM oraz waliduje odpowiedź schematem Pydantic (np. treść odpowiedzi, cytowania, flaga `insufficient_context`).
+* src/api/ — wystawia proste endpointy REST (`POST /ingest`, `POST /query`, `GET /health`) w FastAPI.
+* evals/ — plik JSON/YAML z 15–25 pytaniami testowymi, oczekiwanymi źródłami i kluczowymi faktami + skrypt uruchamiany po zmianie rozmiaru *chunków*, modelu lub promptu.
+
+*** Plan realizacji 
+1. Etap 1 — Fundamenty Pythona w stylu backendowym: skonfiguruj projekt, typy (`typing`), Pydantic, zmienne środowiskowe (`.env`), logowanie i `pytest`. 
+2. Etap 2 — Pipeline indeksowania i wyszukiwania: test działania z dokumentami technicznymi (np. notatki o architekturze, wzorcach, procedurach deployu). Zaimplementuj podział tekstu na fragmenty i zapis do bazy wektorowej. Przetestuj samo wyszukiwanie bez LLM — sprawdź, czy dla konkretnego pytania wracają właściwe akapity.
+3. Etap 3 — Generowanie odpowiedzi z cytowaniem i API: podepnij LLM i FastAPI. Wymuś w prompcie i schemacie odpowiedzi, aby model cytował konkretne źródła i nie zgadywał faktów spoza kontekstu.
+4. Etap 4 — Ewaluacja i eksperymenty: zmień strategię podziału tekstu (np. długość fragmentu i zakładkę / *overlap*) albo liczbę zwracanych fragmentów (`top_k`) i porównaj wyniki na swoim zestawie pytań testowych. 
+
+*** Czego lepiej uniknąć 
+* Rozbudowanych frameworków agentowych „na start”: łatwiej zrozumieć przepływ danych, błędy sieciowe, tokeny i latencję, pisząc cienką, czytelną warstwę własnego kodu niż debugując wielowarstwowe abstrakcje.
+* Fine-tuningu modelu: do pracy z własną dokumentacją niemal zawsze pierwszym i właściwym krokiem jest RAG oraz dobra inżynieria kontekstu i danych, a nie trenowanie wag modelu.
